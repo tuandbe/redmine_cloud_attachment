@@ -9,7 +9,8 @@ module RedmineCloudAttachment
   module AttachmentPatch
     def self.prepended(base)
       base.class_eval do
-        after_destroy :delete_from_cloud
+        # After commit, like core delete_from_disk: a rolled-back destroy keeps the object.
+        after_commit :delete_from_cloud, on: :destroy
         before_destroy :cleanup_temp_file
       end
     end
@@ -95,8 +96,19 @@ module RedmineCloudAttachment
       @cached_temp_diskfile
     end
 
+    # Copies (Attachment#copy) and deduplicated uploads (reuse_existing_file_if_possible)
+    # share one object. Delete it only with its last attachment row, as core does for
+    # local files (Attachment#delete_from_disk).
     def delete_from_cloud
       return unless cloud_diskfile?
+
+      others = Attachment.where(disk_filename: disk_filename).where.not(id: id).count
+      if others.positive?
+        Rails.logger.info(
+          "[CloudAttachment] Skip delete for attachment #{id}: object shared with #{others} other attachment(s)"
+        )
+        return
+      end
 
       key = cloud_key
       return if key.nil?
@@ -183,6 +195,15 @@ module RedmineCloudAttachment
     end
 
     private
+
+    # Private in core too. Core calls it after its own shared-file check; for a cloud
+    # object it would download the object only to delete the temp copy. The object is
+    # removed by delete_from_cloud, so only the local thumbnails are dropped here.
+    def delete_from_disk!
+      return super unless cloud_diskfile?
+
+      Dir[thumbnail_path('*')].each { |thumb| File.delete(thumb) }
+    end
 
     def configured_storage
       Redmine::Configuration['storage']&.to_sym || :local
@@ -295,11 +316,21 @@ module RedmineCloudAttachment
     def object_key_for(name, strip_prefix:)
       StorageSecurity.object_key(
         base_path: cloud_base_path,
-        stamp: (created_on || Time.current).strftime('%Y/%m'),
+        stamp: object_key_stamp,
         disk_filename: name,
         backend: storage_backend,
         strip_prefix: strip_prefix
       )
+    end
+
+    # The object lives under disk_directory: files_to_final_location sets it before
+    # the upload, and copies / deduplicated rows keep the original row's value while
+    # their created_on is later. created_on is only the fallback for rows without it.
+    def object_key_stamp
+      dir = disk_directory.to_s
+      return dir if dir.match?(%r{\A\d{4}/\d{2}\z})
+
+      (created_on || Time.current).strftime('%Y/%m')
     end
 
     def cloud_config

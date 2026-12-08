@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.2.4 — 2026-12-09
+
+### Fixed
+
+- Deleting an attachment no longer deletes an S3/GCS/Azure object that other attachment rows still use. Copies (`Attachment#copy`, e.g. issue copy) and deduplicated uploads share `disk_filename`; the object is now deleted only with its last row, as core does for local files
+- The cloud object is deleted after the destroy commits (`after_commit on: :destroy`), so a rolled-back destroy keeps it
+- Object keys use `disk_directory` (set before the upload) instead of the month of `created_on`. Copied and deduplicated rows created in a later month pointed at a missing key (404, no thumbnail). Rows without a `YYYY/MM` `disk_directory` keep the `created_on` fallback
+- Core `delete_from_disk!` no longer downloads a cloud object just to delete the temp copy; it only removes the local thumbnails
+
 ## 1.2.3 — 2026-10-01
 
 ### Fixed

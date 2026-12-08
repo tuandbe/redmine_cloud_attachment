@@ -23,6 +23,9 @@ module CloudAttachmentDownloadSecurityStub
 end
 
 class AttachmentsDownloadSecurityTest < Redmine::ControllerTest
+  # The class name does not map to a controller, so name it.
+  tests AttachmentsController
+
   fixtures :projects, :users, :roles, :members, :member_roles, :issues,
            :trackers, :issue_statuses, :enabled_modules, :enumerations, :attachments
 

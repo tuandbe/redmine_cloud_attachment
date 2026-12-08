@@ -34,7 +34,8 @@ class CloudAttachmentSecurityTest < ActiveSupport::TestCase
 
     assert_equal 'team/s3_archive/2026/09/260924120000_notes.txt', upload_key
     # A reloaded record must not keep the pre-upload backend memo.
-    attachment.instance_variable_set(:@storage_backend, nil)
+    # storage_backend is memoized with defined?, so the ivar must go, not become nil.
+    attachment.remove_instance_variable(:@storage_backend) if attachment.instance_variable_defined?(:@storage_backend)
     attachment.disk_filename = "s3_#{File.basename(upload_key)}"
     assert_equal upload_key, attachment.send(:cloud_key)
   end
