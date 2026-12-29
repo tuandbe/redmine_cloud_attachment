@@ -10,7 +10,7 @@ require_relative '../../lib/redmine_cloud_attachment/version'
 class VersionZeitwerkContractTest < Minitest::Test
   def test_version_rb_defines_zeitwerk_constant
     assert defined?(RedmineCloudAttachment::Version)
-    assert_equal '1.2.4', RedmineCloudAttachment::Version::STRING
+    assert_equal '1.2.5', RedmineCloudAttachment::Version::STRING
     assert_equal RedmineCloudAttachment::Version::STRING, RedmineCloudAttachment::VERSION
   end
 end

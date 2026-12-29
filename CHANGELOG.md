@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.2.5 — 2026-12-29
+
+### Changed
+
+- Gemfile: the cloud SDKs are `require: false`. They were already loaded on first use, but
+  Bundler also loaded all three at boot.
+
 ## 1.2.4 — 2026-12-08
 
 ### Fixed
