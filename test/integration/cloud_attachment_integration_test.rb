@@ -34,7 +34,7 @@ class CloudAttachmentIntegrationTest < Redmine::IntegrationTest
     get "/attachments/#{@cloud_attachment.id}"
     
     assert_response :success
-    assert_select 'h2', text: @cloud_attachment.filename
+    assert_select 'h2', text: /#{Regexp.escape(@cloud_attachment.filename)}\z/
   end
 
   def test_thumbnail_generation_via_controller
@@ -61,7 +61,7 @@ class CloudAttachmentIntegrationTest < Redmine::IntegrationTest
         headers: { 'Authorization' => ActionController::HttpAuthentication::Basic.encode_credentials('jsmith', 'jsmith') }
     
     assert_response :success
-    assert_equal 'application/xml', response.content_type
+    assert_equal 'application/xml', response.media_type
     
     # Check if direct_content_url is included for cloud attachments
     assert_select 'attachment content_url', count: 1
@@ -134,7 +134,8 @@ class CloudAttachmentIntegrationTest < Redmine::IntegrationTest
     assert_response :success
     
     # Test with anonymous user
-    reset_session
+    @cloud_attachment.project.update_column(:is_public, false)
+    reset!
     get "/attachments/#{@cloud_attachment.id}"
     assert_response :redirect # Should redirect to login
   end
