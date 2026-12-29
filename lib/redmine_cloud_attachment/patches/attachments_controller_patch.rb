@@ -78,7 +78,11 @@ module RedmineCloudAttachment
       end
 
       def find_downloadable_attachments
-        return unless defined?(@container) && @container
+        # Same check as core (Redmine #43951): this method replaces the core one.
+        unless @container.try(:attachments_visible?)
+          deny_access
+          return
+        end
 
         @attachments = @container.attachments.select do |attachment|
           if attachment.respond_to?(:cloud_diskfile?) && attachment.cloud_diskfile?

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.2.6 — 2026-12-29
+
+### Security
+
+- Bulk download (`/attachments/:object_type/:object_id/download`) checks that the user may see the attachments of the container, e.g. "View files" for project files. Core has the check since Redmine 6.1.3 (#43951), but this plugin replaces the method and had dropped it
+
 ## 1.2.5 — 2026-12-29
 
 ### Changed

@@ -117,4 +117,41 @@ class AttachmentsDownloadSecurityTest < Redmine::ControllerTest
     refute_includes response.location.to_s, 'localhost:9000'
     refute_includes response.body.to_s, 'X-Amz-Signature'
   end
+
+  def test_bulk_download_requires_the_permission_to_view_the_files
+    @attachment.update_columns(container_type: 'Project', container_id: 1)
+    Role.non_member.remove_permission! :view_files
+    @request.session[:user_id] = 7
+
+    get :download_all, params: { object_type: 'projects', object_id: '1' }
+
+    assert_response :forbidden
+  end
+
+  def test_bulk_download_works_with_the_permission
+    file = Tempfile.new('cloud-local')
+    file.write('hello')
+    file.close
+    Thread.current[:rca_diskfile] = file.path
+    @attachment.update_columns(container_type: 'Project', container_id: 1)
+
+    get :download_all, params: { object_type: 'projects', object_id: '1' }
+
+    assert_response :ok
+    assert_equal 'application/zip', response.media_type
+  ensure
+    file&.close
+    file&.unlink
+  end
+
+  def test_bulk_download_asks_an_anonymous_user_to_log_in
+    @attachment.update_columns(container_type: 'Project', container_id: 1)
+    Role.anonymous.remove_permission! :view_files
+    @request.session[:user_id] = nil
+
+    get :download_all, params: { object_type: 'projects', object_id: '1' }
+
+    assert_response :redirect
+    assert_match(%r{/login}, response.location)
+  end
 end
